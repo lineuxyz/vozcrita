@@ -1,0 +1,73 @@
+appId: app.vozcrita.desktop
+productName: Vozcrita
+copyright: Copyright © 2026 Vozcrita contributors
+directories:
+  buildResources: build
+# Only the built app and its runtime dependencies are shipped; sources, tests and
+# tooling stay out. The speech library also publishes its C++ sources and a
+# browser (WASM) build, neither of which the desktop app uses.
+files:
+  - out/**
+  - package.json
+  - LICENSE
+  - '!node_modules/@fugood/whisper.node/{whisper.cpp,src,scripts,CMakeLists.txt}'
+  - '!node_modules/@fugood/node-whisper-wasm'
+# The speech engine is a native library; it has to sit outside the archive to be loaded.
+asarUnpack:
+  - node_modules/@fugood/**
+# The macOS helper that tells which apps are using the microphone (see scripts/build-native.mjs).
+extraResources:
+  - from: resources/bin
+    to: bin
+    filter:
+      - '**/*'
+  # The menu bar and system tray icons (see scripts/build-icons.mjs). They ship as
+  # plain files because Electron tells the macOS template image and its @2x twin
+  # by their file names, which bundling them with the code would change.
+  - from: resources
+    to: tray
+    filter:
+      - 'tray*'
+win:
+  executableName: vozcrita
+  target:
+    - nsis
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+  # No Apple developer certificate yet: sign "ad hoc" so the app can start on Apple Silicon.
+  # Swap this for a Developer ID identity (and notarize) to remove the Gatekeeper warning.
+  identity: '-'
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: O Vozcrita usa o microfone para transcrever o que você fala.
+    NSAudioCaptureUsageDescription: O Vozcrita ouve o áudio do computador para transcrever o que os outros participantes de uma reunião dizem.
+  notarize: false
+dmg:
+  artifactName: ${name}-${version}-${arch}.${ext}
+linux:
+  target:
+    - AppImage
+  category: Utility
+appImage:
+  artifactName: ${name}-${version}-${arch}.${ext}
+npmRebuild: false
+# Switches in the Electron binary itself. Without these, anyone able to start the
+# app could make it run arbitrary scripts with the microphone permission it holds
+# (ELECTRON_RUN_AS_NODE, NODE_OPTIONS, --inspect), or swap the code it loads.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+# Installers are attached to GitHub releases by hand or by CI; the app does not update itself.
+publish: null

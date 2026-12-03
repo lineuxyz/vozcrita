@@ -1,0 +1,219 @@
+@import 'tailwindcss';
+
+/*
+ * DIRECTION
+ *
+ * Mode       Operate. A tool opened many times a day, often for seconds at a time.
+ * Subject    A recorder and the notebook it fills. It should read as part of the
+ *            desktop it runs on, not as a web page inside a window.
+ * Signature  Colourless until it listens. The interface is ink on white and cool
+ *            grey. Red appears only while the microphone is being heard (the lamp,
+ *            the stop button, the head of the voice line, the full stop in the
+ *            mark) and drains away on pause. The app icon is the same idea.
+ * Type       One family, Hanken Grotesk, for the controls and for the spoken
+ *            words alike. Steps of 1.2: 14px controls, 17px reading, 24px titles;
+ *            small print is 13px, because the hints are whole sentences.
+ * Colour     Light: ink #17191c on white 17.6:1, on grey 16.1:1; muted #5b616a
+ *            6.2:1 and 5.7:1; field edges #868c95 3.4:1; live red #d92d20 4.8:1
+ *            (white on it 4.8:1); error text #b42318 6.6:1; focus ring #2563eb 5.2:1.
+ *            Dark: ink #ecedef on #17181b 15.2:1; muted #a2a8b1 7.4:1; field edges
+ *            #727882 4.0:1; live red #ff5a4d 5.8:1 (dark ink on it 5.8:1); error
+ *            text #ff8a80 7.8:1; focus ring #7aa7ff 7.4:1.
+ * Shape      Hairlines instead of shadows. Corners by size: 6px for small parts,
+ *            8px for controls, 12px for panels.
+ * Layout     It follows the window. The root size grows from 16px to 18px between
+ *            1100px and 1900px of width, and every measure is in rem, so the type,
+ *            the sidebar, the reading column and the controls grow together.
+ * Motion     Colour changes take 150ms. Notices arrive with a 4px rise. The lamp
+ *            breathes while recording. All of it stops under reduced motion.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #ffffff;
+  --surface: #f4f5f6;
+  --raised: #ffffff;
+  --ink: #17191c;
+  --muted: #5b616a;
+  --field: #868c95;
+  --line: #e3e5e8;
+  --primary: #17191c;
+  --primary-hover: #2e3238;
+  --primary-ink: #ffffff;
+  --live: #d92d20;
+  --live-hover: #b42318;
+  --live-ink: #ffffff;
+  --danger: #b42318;
+  --focus: #2563eb;
+  --wash: rgb(23 25 28 / 0.06);
+  --wash-strong: rgb(23 25 28 / 0.1);
+
+  /* The reading column: about 75 characters of the 17px text. */
+  --measure: 42rem;
+  /* Pages made of labelled rows, which read across and so can be wider. */
+  --measure-wide: 56rem;
+  --sidebar: clamp(16.5rem, 21vw, 19rem);
+  /* The space between the content and the window's edge. */
+  --gutter: clamp(1.5rem, 4vw, 3.5rem);
+
+  /* Height kept free at the top of the window for the macOS traffic lights. */
+  --titlebar: 0px;
+}
+
+:root[data-platform='darwin'] {
+  --titlebar: 52px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17181b;
+    --surface: #1e2024;
+    --raised: #26282d;
+    --ink: #ecedef;
+    --muted: #a2a8b1;
+    --field: #727882;
+    --line: #2e3136;
+    --primary: #ecedef;
+    --primary-hover: #ffffff;
+    --primary-ink: #17181b;
+    --live: #ff5a4d;
+    --live-hover: #ff7a6e;
+    --live-ink: #17181b;
+    --danger: #ff8a80;
+    --focus: #7aa7ff;
+    --wash: rgb(236 237 239 / 0.07);
+    --wash-strong: rgb(236 237 239 / 0.12);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-field: var(--field);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-ink: var(--primary-ink);
+  --color-live: var(--live);
+  --color-live-hover: var(--live-hover);
+  --color-live-ink: var(--live-ink);
+  --color-danger: var(--danger);
+  --color-focus: var(--focus);
+  --color-wash: var(--wash);
+  --color-wash-strong: var(--wash-strong);
+
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.45;
+  --text-ui: 0.875rem;
+  --text-ui--line-height: 1.45;
+  --text-read: 1.0625rem;
+  --text-read--line-height: 1.6;
+  --text-title: 1.5rem;
+  --text-title--line-height: 1.2;
+
+  --animate-lamp: lamp 1.6s ease-in-out infinite;
+  --animate-arrive: arrive 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes lamp {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@layer base {
+  html {
+    /* 16px up to a 1100px window, 18px from 1900px on. */
+    font-size: clamp(16px, 13.25px + 0.25vw, 18px);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-ui);
+    line-height: 1.45;
+    cursor: default;
+    user-select: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--focus) 26%, transparent);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  button {
+    cursor: default;
+  }
+}
+
+@utility drag {
+  -webkit-app-region: drag;
+}
+
+@utility no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Words that were spoken: selectable, at the reading size. */
+@utility spoken {
+  font-size: var(--text-read);
+  line-height: 1.6;
+  user-select: text;
+  cursor: text;
+  text-wrap: pretty;
+}
+
+/* A text field or a select. */
+@utility field {
+  -webkit-app-region: no-drag;
+  min-height: 2.25rem;
+  width: 100%;
+  border: 1px solid var(--field);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  padding-inline: 0.75rem;
+  font-size: var(--text-ui);
+  color: var(--ink);
+
+  &::placeholder {
+    color: var(--muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

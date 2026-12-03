@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Vozcrita: a voice (four level bars) that ends in a full stop. The stop is
+       the red recording lamp, the only colour the app uses, and only while it
+       listens. Source for icon.png/.icns/.ico; regenerate them with
+       `npm run build:icons`. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2d33" />
+      <stop offset="1" stop-color="#16181b" />
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#tile)" />
+  <rect x="101" y="101" width="822" height="822" rx="185" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2" />
+  <g fill="#f4f5f6">
+    <rect x="252" y="442" width="64" height="140" rx="32" />
+    <rect x="364" y="322" width="64" height="380" rx="32" />
+    <rect x="476" y="392" width="64" height="240" rx="32" />
+    <rect x="588" y="462" width="64" height="100" rx="32" />
+  </g>
+  <circle cx="738" cy="662" r="42" fill="#ff5a4d" />
+</svg>

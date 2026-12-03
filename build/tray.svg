@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The app's mark alone, in one colour, for the macOS menu bar (a "template"
+       image: the system paints it light or dark). Drawn for 16 pt at 2x. -->
+  <g fill="#000000">
+    <rect x="4" y="12.5" width="3" height="7" rx="1.5" />
+    <rect x="10" y="6" width="3" height="20" rx="1.5" />
+    <rect x="16" y="10" width="3" height="12" rx="1.5" />
+    <rect x="22" y="13.5" width="3" height="5" rx="1.5" />
+  </g>
+  <circle cx="28" cy="24" r="2.25" fill="#000000" />
+</svg>
