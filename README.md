@@ -34,10 +34,10 @@
 
 ## O que o Vozcrita faz
 
-- **Escreve o que você fala.** Aperte o atalho (`⌘ ⇧ Espaço` no macOS, `Ctrl + Shift + Espaço` no Windows e no Linux), fale, aperte de novo. O texto aparece enquanto você fala, já com pontuação, e vai para a área de transferência quando você termina.
+- **Escreve o que você fala.** Aperte o atalho (`⌘ ⇧ Espaço` no macOS, `Ctrl + Shift + Espaço` no Windows e no Linux), fale, aperte de novo. O texto aparece enquanto você fala, com a pontuação que o Whisper der, e vai para a área de transferência quando você termina.
 - **Pausa sem encerrar.** Dá para pausar uma gravação e retomar depois. O que for dito durante a pausa não entra no texto, e o que vem depois começa um parágrafo novo.
 - **Guarda tudo em um histórico com busca.** Cada ditado fica salvo no próprio aplicativo. Só o texto: o áudio não vai para o disco.
-- **Fica à mão.** Um ícone na barra de menus do macOS (na bandeja, no Windows e no Linux) deixa começar, pausar e terminar uma gravação sem abrir a janela.
+- **Fica à mão.** Um ícone na barra de menus do macOS (na bandeja, no Windows e no Linux) deixa começar, pausar e terminar uma gravação sem ir até a janela. Ao começar um ditado, ela aparece sem tirar o foco do aplicativo em uso.
 - **Funciona sem conta e sem internet.** O reconhecimento de fala é local. A internet só é usada para baixar o modelo de voz, uma vez.
 - **Acompanha reuniões.** Quando outro aplicativo abre o microfone (Zoom, Teams, Meet no navegador, Slack, Discord e outros), o Vozcrita pergunta se você quer gravar e, no fim, monta as notas. Esta parte ainda não foi testada em uma chamada real; veja o [estado atual](#estado-atual).
 
@@ -71,8 +71,8 @@ flowchart TD
 2. **Corte.** Quando você faz 0,6 s de silêncio, o trecho que acabou de falar é fechado e enviado para transcrição. Por isso o texto aparece aos poucos, frase a frase.
 3. **Transcrição.** O [whisper.cpp](https://github.com/ggerganov/whisper.cpp) transforma cada trecho em texto, dentro do aplicativo. **O áudio nunca sai do computador** e é descartado em seguida.
 4. **Parágrafos.** O Vozcrita mede o silêncio entre os trechos. Uma pausa de 1,5 s ou mais vira um parágrafo novo.
-5. **Formatação (opcional).** O Whisper acerta as palavras, mas pontua pouco. Se você cadastrar uma chave da API da Anthropic, o Vozcrita envia o texto (não o áudio) com as pausas marcadas para o Claude, que devolve a versão formatada. As notas de reunião são feitas do mesmo jeito.
-6. **Histórico.** O texto é salvo em um banco SQLite na pasta de dados do aplicativo e copiado para a área de transferência.
+5. **Formatação (opcional).** O Whisper acerta as palavras, mas pontua pouco. Se você cadastrar uma chave da API da Anthropic (ou se a variável de ambiente `ANTHROPIC_API_KEY` estiver definida), o Vozcrita envia o texto (não o áudio) com as pausas marcadas para o Claude, que devolve a versão formatada. Nas reuniões, o Claude recebe o diálogo (quem falou e quando) e devolve um título e as notas.
+6. **Histórico.** O texto é salvo em um banco SQLite na pasta de dados do aplicativo e, nos ditados, copiado para a área de transferência (dá para desligar nos ajustes).
 
 Sem chave, o aplicativo continua funcionando: você fica com a transcrição do Whisper, separada em parágrafos pelas pausas, sem a etapa de formatação e sem as notas de reunião.
 
@@ -86,7 +86,7 @@ O desenho completo, com os processos, os canais entre eles, o banco de dados e a
 
 ### Modelos de voz
 
-O modelo é baixado no primeiro uso, de `huggingface.co/ggerganov/whisper.cpp`, e conferido por SHA-256.
+Na primeira abertura o aplicativo pede para baixar o modelo. Ele vem de `huggingface.co/ggerganov/whisper.cpp` e é conferido por SHA-256. Trocar de modelo nos ajustes baixa o novo.
 
 | Modelo                  | Tamanho | Para quê                            |
 | ----------------------- | ------- | ----------------------------------- |
@@ -100,7 +100,7 @@ O modelo é baixado no primeiro uso, de `huggingface.co/ggerganov/whisper.cpp`, 
 
 ### Privacidade
 
-- O banco de dados (`vozcrita.db`), os modelos e a chave ficam na pasta de dados do aplicativo, no seu usuário.
+- O banco de dados (`vozcrita.db`, que também guarda a chave cifrada) e os modelos ficam na pasta de dados do aplicativo, no seu usuário. Há ainda um arquivo de log (`vozcrita.log`), com mensagens de erro, na pasta de logs do sistema.
 - A chave da API é cifrada com o cofre do sistema (Keychain no macOS, DPAPI no Windows, libsecret no Linux). Se o sistema não oferecer um cofre, o Vozcrita se recusa a guardar a chave.
 - A detecção de reuniões só observa _quais aplicativos estão com o microfone aberto_. Nada é gravado sem você confirmar.
 - Não há conta, telemetria nem atualização automática.
@@ -138,6 +138,8 @@ Limitações conhecidas:
 - O texto é copiado, não colado: depois de ditar, cole com `⌘V`/`Ctrl+V`.
 - Durante a pausa o Vozcrita não ouve nem guarda nada, mas o microfone continua aberto: o indicador de microfone do sistema fica aceso até a gravação terminar.
 - A janela não fica menor que 820 × 520 pixels.
+- A lista do histórico mostra os 50 itens mais recentes; os mais antigos aparecem pela busca.
+- No macOS, a detecção de reuniões precisa do macOS 14.2 ou mais novo.
 - A separação das falas usa a energia do áudio, não um modelo de detecção de voz. Em ambiente muito barulhento, o corte das frases piora.
 - Em reuniões, o Vozcrita distingue "você" (microfone) de "participantes" (áudio do computador); não identifica cada pessoa.
 - Se a transcrição for mais lenta que a fala (modelo grande em máquina modesta), o áudio à espera fica na memória até ser transcrito; uma reunião longa pode usar bastante memória.

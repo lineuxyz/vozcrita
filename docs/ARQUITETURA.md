@@ -96,7 +96,7 @@ sequenceDiagram
 Três decisões aparecem nesse caminho:
 
 - **O áudio viaja em trechos, não em fluxo contínuo.** A interface só envia um trecho quando a frase termina. O núcleo põe os trechos em uma fila e transcreve um de cada vez, na ordem; `session:push-audio` responde na hora, sem esperar a transcrição.
-- **Uma falha nunca perde a gravação.** Se um trecho não puder ser transcrito, a sessão segue e conta a falha. Se o Claude falhar ou não houver chave, o texto do Whisper é salvo assim mesmo, e a interface recebe o motivo para avisar você.
+- **Uma falha em um trecho ou no Claude não perde a gravação.** Se um trecho não puder ser transcrito, a sessão segue e conta a falha. Se o Claude falhar, o texto do Whisper é salvo assim mesmo e a interface recebe o motivo para avisar você. Sem chave, o texto é salvo sem formatação. Só se perde o que foi dito quando nenhum trecho pôde ser transcrito ou quando o salvamento falha.
 - **O áudio não é guardado.** Cada trecho existe na memória até ser transcrito e é descartado em seguida. No disco fica só o texto.
 
 ## O corte do áudio
@@ -108,7 +108,7 @@ O áudio chega em quadros pequenos, a 16 kHz. O segmentador (`src/shared/segment
 | Voz = volume acima do fundo       | 3 vezes | Separar fala de ruído ambiente                         |
 | Ruído de fundo                    | 1,5 s   | O momento mais quieto dessa janela é tomado como fundo |
 | Silêncio que fecha um trecho      | 0,6 s   | Uma frase terminou                                     |
-| Trecho mais curto aceito          | 0,2 s   | Descartar cliques e estalos                            |
+| Voz mínima em um trecho           | 0,2 s   | Descartar cliques e estalos                            |
 | Trecho mais longo                 | 25 s    | O Whisper trabalha em janelas de 30 s                  |
 | Áudio guardado de antes da fala   | 0,3 s   | Não cortar a primeira sílaba                           |
 | Silêncio mantido no fim do trecho | 0,2 s   | Não cortar a última                                    |
@@ -129,7 +129,7 @@ Com os tempos certos, o silêncio entre dois segmentos vira informação (`src/s
 
 Quando há chave e a formatação está ligada, o texto com as marcas vai para o Claude, que decide a pontuação e os parágrafos. As marcas servem só de pista: o modelo é instruído a nunca escrevê-las, e o núcleo ainda as remove da resposta antes de salvar, caso alguma escape.
 
-Há dois estilos de formatação nos ajustes (limpo e fiel) e três modelos (Claude Opus 5.5, Sonnet 5.5 e Haiku 5.5). Para reuniões, o mesmo caminho pede um título e notas estruturadas (resumo, tópicos, decisões e próximos passos), validadas por um esquema antes de serem salvas.
+Há dois estilos de formatação nos ajustes (limpo e fiel) e três modelos (Claude Opus 5.5, Sonnet 5.5 e Haiku 5.5). Nas reuniões o pedido é outro: o Claude recebe o diálogo (quem falou e quando, sem marcas de pausa) e devolve um título e notas estruturadas (resumo, tópicos, decisões e próximos passos), validadas por um esquema antes de serem salvas.
 
 > A formatação e as notas são cobertas por testes com um modelo simulado. Ainda não rodaram com uma chave de verdade.
 
@@ -142,12 +142,12 @@ stateDiagram-v2
     [*] --> Parado
     Parado --> Abrindo: novo ditado ou reunião
     Abrindo --> Gravando: microfone aberto
-    Abrindo --> Parado: microfone negado
+    Abrindo --> Parado: falha ao abrir
     Gravando --> EmPausa: pausar
     EmPausa --> Gravando: retomar
     Gravando --> Finalizando: terminar
     EmPausa --> Finalizando: terminar
-    Finalizando --> Parado: texto salvo
+    Finalizando --> Parado: texto salvo ou nada ouvido
     Finalizando --> Parado: falha
     Gravando --> Parado: descartar
     EmPausa --> Parado: descartar
@@ -156,6 +156,10 @@ stateDiagram-v2
 ```
 
 Na pausa, a faixa de áudio é desligada em vez de fechada: reabrir o microfone poderia falhar no meio de uma gravação. Uma faixa desligada entrega silêncio, então nada do que for dito é sequer capturado. O relógio da gravação para, e o custo é o indicador de microfone do sistema continuar aceso.
+
+Ao pausar, o trecho em andamento é fechado e a linha do tempo da gravação avança 1,5 s, o mesmo valor que separa parágrafos. É por isso que, em um ditado sem formatação pelo Claude, o que vem depois da pausa começa um parágrafo novo no texto salvo.
+
+Se o microfone for desconectado no meio de uma gravação, ela é finalizada sozinha com o que já foi ouvido. "Falha ao abrir" cobre o microfone negado ou ausente e o modelo de voz ainda não baixado.
 
 ## Reuniões
 
@@ -168,19 +172,19 @@ flowchart TD
     regra -- sim --> espera{Segurou o microfone<br>por 4 s?}
     espera -- não --> sonda
     espera -- sim --> aviso[Aviso: gravar<br>esta reunião?]
-    aviso -- você aceita --> grava[Grava microfone e<br>áudio do computador]
-    aviso -- você ignora --> sonda
-    grava --> fim{Microfone livre<br>por 10 s?}
-    fim -- sim --> encerra[A reunião acabou]
+    aviso -- você aceita --> grava[Grava microfone e<br>áudio do computador,<br>até você terminar]
+    aviso -- você ignora --> some[O aviso some quando<br>o microfone fica livre por 10 s]
 ```
 
-| Sistema | Como a pergunta é feita                                         |
-| ------- | --------------------------------------------------------------- |
-| macOS   | Um utilitário pequeno em Swift (`native/macos/mic-users.swift`) |
-| Windows | Leitura do registro de consentimento do microfone (`reg query`) |
-| Linux   | `pactl list source-outputs`                                     |
+| Sistema | Como a pergunta é feita                                              |
+| ------- | -------------------------------------------------------------------- |
+| macOS   | Um utilitário em Swift (`native/macos/mic-users.swift`); macOS 14.2+ |
+| Windows | Leitura do registro de consentimento do microfone (`reg query`)      |
+| Linux   | `pactl list source-outputs`                                          |
 
-Os 10 segundos de espera no fim existem porque as pessoas se silenciam durante a chamada, e isso solta o microfone por instantes.
+O aviso aparece como uma faixa na janela e, se a janela não estiver em foco, como notificação do sistema. Se você ignorar, a mesma chamada não é avisada de novo. O fim da chamada não encerra a gravação: quem termina é você.
+
+Os 10 segundos de espera existem porque as pessoas se silenciam durante a chamada, e isso solta o microfone por instantes.
 
 Para ouvir o outro lado, a interface pede uma "captura de tela" e o núcleo responde só com o som que o computador está tocando; a imagem entregue é a da própria janela do aplicativo, então nenhuma tela é capturada. No texto, as falas ficam separadas em "Você" (microfone) e "Participantes" (áudio do computador).
 
@@ -193,10 +197,10 @@ A interface chama o núcleo por canais nomeados. Todo canal de pedido responde c
 | Canal                                              | O que faz                                                                     |
 | -------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `transcripts:list`, `transcripts:get`              | Lista o histórico (com busca) e abre uma transcrição                          |
-| `transcripts:update`, `transcripts:remove`         | Edita o título ou o texto, apaga                                              |
+| `transcripts:update`, `transcripts:remove`         | Altera campos de uma transcrição (a interface só renomeia) e apaga            |
 | `transcripts:polish`                               | Refaz a formatação de uma transcrição já salva                                |
 | `settings:get`, `settings:update`                  | Lê e altera os ajustes                                                        |
-| `api-key:status`, `api-key:save`, `api-key:clear`  | Diz se há chave, guarda e apaga. A chave nunca volta                          |
+| `api-key:status`, `api-key:save`, `api-key:clear`  | Diz se há chave, guarda e apaga. Só os 4 últimos caracteres voltam            |
 | `speech:status`, `speech:download`                 | Estado e download do modelo de voz                                            |
 | `session:start`, `session:push-audio`              | Abre uma gravação e entrega cada trecho de fala                               |
 | `session:finish`, `session:cancel`                 | Fecha e salva, ou descarta                                                    |
@@ -206,7 +210,7 @@ Do núcleo para a interface vão cinco avisos: `event:session` (um segmento reco
 
 ## O que fica guardado
 
-Tudo fica na pasta de dados do aplicativo, no seu usuário: o banco `vozcrita.db`, os modelos de voz e a chave cifrada.
+O banco `vozcrita.db` (que também guarda a chave cifrada, na tabela `settings`) e os modelos de voz ficam na pasta de dados do aplicativo, no seu usuário. Há ainda um arquivo de log, `vozcrita.log`, na pasta de logs do sistema.
 
 ```mermaid
 erDiagram
@@ -254,12 +258,12 @@ erDiagram
 | Modelos conferidos por SHA-256                           | Um download corrompido ou trocado é recusado                             |
 | Fuses do Electron: sem `runAsNode`, só o `asar` íntegro  | O aplicativo empacotado não pode ser usado para rodar outro código       |
 
-Pontos em aberto, anotados na revisão de segurança: o CSP ainda permite estilos embutidos (`style-src 'unsafe-inline'`), as ações do GitHub estão fixadas por versão maior e não por commit, e a variável de ambiente `ANTHROPIC_API_KEY`, aceita como alternativa à chave cadastrada, não é indicada na interface.
+Pontos em aberto, anotados na revisão de segurança: o CSP ainda permite estilos embutidos (`style-src 'unsafe-inline'`), as ações do GitHub estão fixadas por versão maior e não por commit, e a variável de ambiente `ANTHROPIC_API_KEY`, aceita como alternativa à chave cadastrada, aparece na interface como se fosse uma chave salva (e "Remover chave" não a remove).
 
 ## Testes
 
-- **Unitários (Vitest).** As regras puras e cada módulo do núcleo, com o Whisper e o Claude substituídos por versões simuladas.
-- **Ponta a ponta (Playwright).** O aplicativo de verdade é aberto; uma frase gravada por voz sintetizada entra no lugar do microfone, o modelo Base transcreve, e o teste confere o texto na tela, no histórico e na área de transferência. Também cobre a primeira abertura, a pausa e os comandos que a bandeja envia (o clique no menu em si não é alcançável por teste).
+- **Unitários (Vitest).** As regras puras e a maior parte dos módulos do núcleo (sessão, fala, formatação, banco, canais, detecção de reuniões, bandeja), com o Whisper e o Claude substituídos por versões simuladas. As permissões de mídia, a janela e o atalho global não têm teste unitário.
+- **Ponta a ponta (Playwright).** O aplicativo de verdade é aberto; uma frase gravada por voz sintetizada entra no lugar do microfone, o modelo Base transcreve, e o teste confere o texto na tela, que o ditado aparece no histórico e, quando a área de transferência pode ser restaurada depois, que o texto foi copiado. Esse teste só roda no macOS. Também cobre a primeira abertura, a pausa e os comandos que a bandeja envia (o clique no menu em si não é alcançável por teste).
 
 ```bash
 npm test
