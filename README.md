@@ -23,6 +23,8 @@
   &nbsp;·&nbsp;
   <a href="#estado-atual">Estado atual</a>
   &nbsp;·&nbsp;
+  <a href="#instalar">Instalar</a>
+  &nbsp;·&nbsp;
   <a href="#rodar-a-partir-do-código">Como rodar</a>
   &nbsp;·&nbsp;
   <a href="#english-quick-start">English</a>
@@ -118,6 +120,7 @@ O Vozcrita está na versão 0.1.0. É um projeto novo: o que está abaixo separa
 - O ícone da barra de menus: o menu muda conforme o estado (pronto, gravando, em pausa) e os itens começam, pausam e terminam a gravação e encerram o aplicativo. Conferido pelo processo do aplicativo, também na versão empacotada; a aparência na barra não foi fotografada.
 - A interface nos temas claro e escuro, com a janela de 820 a 1680 pixels de largura.
 - O aplicativo empacotado (assinatura "ad hoc", veja abaixo) abre, faz um ditado completo e encerra.
+- O `.dmg` do release `v0.1.0`, baixado e conferido por SHA-256, instalado em Aplicativos: abre, mostra o histórico que já existia e transcreve um ditado na tela. Terminar o ditado (salvar e copiar) não foi repetido nessa cópia.
 - O utilitário de detecção de reuniões enxerga outro programa abrindo o microfone.
 
 **Ainda não verificado:**
@@ -126,11 +129,12 @@ O Vozcrita está na versão 0.1.0. É um projeto novo: o que está abaixo separa
 - **Modo reunião de ponta a ponta.** O aviso de reunião e a captura do áudio do computador não foram testados em uma chamada real.
 - **Modelos Large v3 Turbo e Small.** Só o Base foi usado nos testes; ele erra mais em português do que os maiores devem errar.
 - **Windows e Linux.** O código tem os caminhos para os dois (captura de áudio do sistema, detecção de reuniões, ícone na bandeja, instaladores), mas nenhum foi executado em uma máquina real. No Linux, o ícone da bandeja depende do ambiente gráfico; se ele não existir, o aplicativo segue funcionando sem ele.
-- **Instaladores.** O `.dmg`, o instalador do Windows e o AppImage nunca foram gerados; só a versão desempacotada para macOS. Por isso ainda não há uma versão para baixar.
+- **Instaladores do Windows e do Linux.** O instalador do Windows e o AppImage são gerados pela CI e estão no release, mas nunca foram abertos.
+- **Abrir o `.dmg` baixado pelo navegador.** O teste baixou o arquivo pela linha de comando, que não aplica a quarentena do macOS. O aviso do Gatekeeper e o caminho para liberá-lo não foram exercitados.
 
 Outros pontos a saber:
 
-- **Sem assinatura de desenvolvedor.** O app para macOS é assinado apenas "ad hoc", sem certificado da Apple; na primeira vez é preciso abrir com clique direito → _Abrir_. No Windows, o SmartScreen vai avisar.
+- **Sem assinatura de desenvolvedor.** O app para macOS é assinado apenas "ad hoc", sem certificado da Apple, e o macOS bloqueia a primeira abertura de quem baixa pelo navegador. A liberação fica em Ajustes do Sistema → Privacidade e Segurança → _Abrir Mesmo Assim_ (até o macOS 14, clique direito → _Abrir_). No Windows, o SmartScreen vai avisar.
 - **Aceleração por GPU** só via Metal, no Apple Silicon. Nos outros sistemas a transcrição usa a CPU.
 
 Limitações conhecidas:
@@ -144,9 +148,21 @@ Limitações conhecidas:
 - Em reuniões, o Vozcrita distingue "você" (microfone) de "participantes" (áudio do computador); não identifica cada pessoa.
 - Se a transcrição for mais lenta que a fala (modelo grande em máquina modesta), o áudio à espera fica na memória até ser transcrito; uma reunião longa pode usar bastante memória.
 
+## Instalar
+
+Os instaladores da versão 0.1.0 estão na [página do release](https://github.com/lineuxyz/vozcrita/releases/latest).
+
+| Sistema               | Arquivo                          | Situação                     |
+| --------------------- | -------------------------------- | ---------------------------- |
+| macOS (Apple Silicon) | `vozcrita-0.1.0-arm64.dmg`       | Instalado e aberto em um Mac |
+| Windows               | `vozcrita-0.1.0-setup.exe`       | Gerado pela CI, nunca aberto |
+| Linux (x86_64)        | `vozcrita-0.1.0-x86_64.AppImage` | Gerado pela CI, nunca aberto |
+
+Nenhum deles tem assinatura de desenvolvedor; veja "Outros pontos a saber", acima. O aplicativo não se atualiza sozinho.
+
 ## Rodar a partir do código
 
-Ainda não há instalador publicado. Para usar o Vozcrita hoje, rode a partir do código.
+Para rodar sem instalador ou mexer no código.
 
 Requisitos: Node.js 24 e, no macOS, as ferramentas de linha de comando do Xcode (para compilar o pequeno utilitário que detecta quem está usando o microfone).
 
@@ -208,7 +224,7 @@ O [Margem](https://github.com/lineuxyz/margem) é um editor de Markdown de códi
 
 Vozcrita is an open source dictation app for the desktop. Speech recognition runs on your own machine with [whisper.cpp](https://github.com/ggerganov/whisper.cpp): the audio never leaves the computer and is not stored. Optionally, with your own Anthropic API key, the text (never the audio) is sent to Claude to be punctuated and formatted.
 
-The interface is in Portuguese. Version 0.1.0 has only been tested on macOS with Apple Silicon; the Windows and Linux code paths exist but have not been run on real machines, and there are no installers yet.
+The interface is in Portuguese. Version 0.1.0 has only been tested on macOS with Apple Silicon; the Windows and Linux code paths exist but have not been run on real machines. Installers for the three systems are on the [release page](https://github.com/lineuxyz/vozcrita/releases/latest); only the macOS one has been installed and opened, and none is signed with a developer certificate.
 
 ```bash
 git clone https://github.com/lineuxyz/vozcrita.git && cd vozcrita && npm install && npm run dev
